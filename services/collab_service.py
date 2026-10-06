@@ -38,9 +38,15 @@ COLORS = [
 ]
 
 
-def create_room(creator_name='Anonymous'):
-    """Create a new collaboration room. Returns room_id."""
-    room_id = uuid.uuid4().hex[:8]
+def create_room(creator_name='Anonymous', room_id=None):
+    """Create a new collaboration room. Returns room_id.
+
+    A caller-supplied room_id is used as-is (existing rooms are not replaced).
+    """
+    if room_id is None:
+        room_id = uuid.uuid4().hex[:8]
+    elif room_id in _rooms:
+        return room_id
     _rooms[room_id] = Room(room_id=room_id, created_by=creator_name)
     return room_id
 
@@ -102,3 +108,9 @@ def leave_all(sid):
 
 def room_exists(room_id):
     return room_id in _rooms
+
+
+def is_member(room_id, sid):
+    """True if sid is currently a participant of the room."""
+    room = _rooms.get(room_id)
+    return bool(room) and sid in room.participants

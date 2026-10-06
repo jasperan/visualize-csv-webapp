@@ -275,12 +275,20 @@ def get_summary_stats(df):
         col_stats = {'name': col, 'dtype': str(df[col].dtype), 'count': int(df[col].count())}
         if pd.api.types.is_numeric_dtype(df[col]):
             desc = df[col].describe()
+
+            def _num(v, digits=None):
+                # NaN/inf are not valid JSON; empty columns must serialize as null.
+                v = float(v)
+                if not np.isfinite(v):
+                    return None
+                return round(v, digits) if digits is not None else v
+
             col_stats.update({
-                'mean': round(float(desc['mean']), 4) if not np.isnan(desc['mean']) else None,
-                'std': round(float(desc['std']), 4) if not np.isnan(desc['std']) else None,
-                'min': float(desc['min']),
-                'max': float(desc['max']),
-                'median': round(float(df[col].median()), 4),
+                'mean': _num(desc['mean'], 4),
+                'std': _num(desc['std'], 4),
+                'min': _num(desc['min']),
+                'max': _num(desc['max']),
+                'median': _num(df[col].median(), 4),
             })
         else:
             col_stats.update({

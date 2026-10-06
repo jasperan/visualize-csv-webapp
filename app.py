@@ -74,6 +74,27 @@ def _cleanup_old_uploads(keep_path=None):
             pass
 
 
+def _run_insights(df):
+    """Built-in insights plus any plugin ``insight_generator`` output."""
+    insights = csv_service.generate_insights(df)
+    for hook_result in plugin_service.run_hooks('insight_generator', df):
+        extra = hook_result.get('result', [])
+        if isinstance(extra, list):
+            insights.extend(extra)
+    return insights
+
+
+def _run_charts(df):
+    """Suggested charts plus any plugin ``chart_generator`` output."""
+    col_info = csv_service.get_column_info(df)
+    charts = csv_service.suggest_charts(df, col_info)
+    for hook_result in plugin_service.run_hooks('chart_generator', df, col_info):
+        extra = hook_result.get('result', [])
+        if isinstance(extra, list):
+            charts.extend(extra)
+    return charts
+
+
 # ---------------------------------------------------------------------------
 # Page Routes
 # ---------------------------------------------------------------------------
@@ -93,19 +114,27 @@ def upload():
     if not allowed_file(f.filename):
         return jsonify(error='Only .csv and .tsv files are allowed'), 400
 
-    safe_name = secure_filename(f.filename)
+    # secure_filename() drops non-ASCII characters, which can erase the
+    # extension entirely (e.g. "数据.tsv" -> "tsv"); keep the validated one.
+    stem, ext = f.filename.rsplit('.', 1)
+    safe_name = f"{secure_filename(stem) or 'upload'}.{ext.lower()}"
     unique_name = f"{uuid.uuid4().hex[:8]}_{safe_name}"
     save_path = os.path.join(app.config['UPLOAD_FOLDER'], unique_name)
     f.save(save_path)
+
+    # Quick parse to return metadata; reject files pandas cannot read instead
+    # of leaving a broken upload in the session.
+    try:
+        df = csv_service.parse_csv(save_path, nrows=app.config['MAX_PREVIEW_ROWS'])
+        col_info = csv_service.get_column_info(df)
+    except (pd.errors.ParserError, pd.errors.EmptyDataError, UnicodeError, ValueError) as e:
+        os.remove(save_path)
+        return jsonify(error=f'Could not parse file as {ext.lower()}: {e}'), 400
 
     _cleanup_old_uploads(keep_path=save_path)
 
     session['upload_path'] = save_path
     session['upload_name'] = safe_name
-
-    # Quick parse to return metadata
-    df = csv_service.parse_csv(save_path, nrows=app.config['MAX_PREVIEW_ROWS'])
-    col_info = csv_service.get_column_info(df)
 
     # Store in vector memory (non-blocking, best-effort)
     try:
@@ -181,13 +210,7 @@ def api_insights():
     df = load_dataframe(max_rows=app.config['MAX_PREVIEW_ROWS'])
     if df is None:
         return jsonify(error='No file uploaded'), 404
-    insights = csv_service.generate_insights(df)
-    # Run plugin insight hooks
-    for hook_result in plugin_service.run_hooks('insight_generator', df):
-        extra = hook_result.get('result', [])
-        if isinstance(extra, list):
-            insights.extend(extra)
-    return jsonify(insights=insights)
+    return jsonify(insights=_run_insights(df))
 
 
 @app.route('/api/charts')
@@ -195,14 +218,7 @@ def api_charts():
     df = load_dataframe(max_rows=app.config['MAX_PREVIEW_ROWS'])
     if df is None:
         return jsonify(error='No file uploaded'), 404
-    col_info = csv_service.get_column_info(df)
-    charts = csv_service.suggest_charts(df, col_info)
-    # Run plugin chart hooks
-    for hook_result in plugin_service.run_hooks('chart_generator', df, col_info):
-        extra = hook_result.get('result', [])
-        if isinstance(extra, list):
-            charts.extend(extra)
-    return jsonify(charts=charts)
+    return jsonify(charts=_run_charts(df))
 
 
 @app.route('/api/narrative')
@@ -238,8 +254,13 @@ def api_pii_redact():
     if df is None:
         return jsonify(error='No file uploaded'), 404
 
-    data = request.get_json() or {}
+    data = request.get_json(silent=True) or {}
     columns = data.get('columns')  # None means auto-detect all
+    if columns is not None and not (
+        isinstance(columns, dict)
+        and all(isinstance(v, list) for v in columns.values())
+    ):
+        return jsonify(error='columns must be an object mapping column name to PII types'), 400
     redacted = csv_service.redact_pii(df, columns_to_redact=columns)
 
     page = request.args.get('page', 1, type=int)
@@ -270,7 +291,7 @@ def api_builder_data():
     if df is None:
         return jsonify(error='No file uploaded'), 404
 
-    spec = request.get_json() or {}
+    spec = request.get_json(silent=True) or {}
     x_col = spec.get('x')
     y_col = spec.get('y')
     color_col = spec.get('color')
@@ -289,7 +310,10 @@ def api_builder_data():
         agg_map = {'mean': 'mean', 'sum': 'sum', 'count': 'count',
                     'median': 'median', 'min': 'min', 'max': 'max'}
         if agg in agg_map:
-            agg_result = getattr(grouped, agg_map[agg])().sort_values(ascending=False).head(50)
+            if agg != 'count' and not pd.api.types.is_numeric_dtype(df[y_col]):
+                return jsonify(error=f'Cannot compute {agg} of non-numeric column "{y_col}"'), 400
+            agg_result = (getattr(grouped, agg_map[agg])()
+                          .dropna().sort_values(ascending=False).head(50))
             result['x'] = agg_result.index.astype(str).tolist()
             result['y'] = agg_result.values.tolist()
             result['aggregated'] = True
@@ -362,13 +386,10 @@ def api_analysis_start():
     max_rows = app.config['MAX_PREVIEW_ROWS']
 
     def run_insights():
-        df = csv_service.parse_csv(path, nrows=max_rows)
-        return csv_service.generate_insights(df)
+        return _run_insights(csv_service.parse_csv(path, nrows=max_rows))
 
     def run_charts():
-        df = csv_service.parse_csv(path, nrows=max_rows)
-        col_info = csv_service.get_column_info(df)
-        return csv_service.suggest_charts(df, col_info)
+        return _run_charts(csv_service.parse_csv(path, nrows=max_rows))
 
     def run_stats():
         df = csv_service.parse_csv(path, nrows=max_rows)
@@ -438,10 +459,14 @@ def api_dashboards_list():
 def api_dashboards_save():
     """Save a new or updated dashboard."""
     spec = request.get_json()
-    if not spec or not spec.get('name'):
+    if not isinstance(spec, dict) or not spec.get('name'):
         return jsonify(error='Dashboard name required'), 400
 
     dash_id = spec.get('id') or uuid.uuid4().hex[:12]
+    if not isinstance(dash_id, str):
+        return jsonify(error='Invalid dashboard ID'), 400
+    # Store the sanitized ID so the returned/saved id resolves via GET/DELETE.
+    dash_id = secure_filename(dash_id)
     now = datetime.now(timezone.utc).isoformat()
 
     dashboard = {
@@ -569,9 +594,12 @@ if HAS_SOCKETIO:
         if not room_id:
             return
 
-        # Auto-create room if needed
+        if not isinstance(room_id, str) or len(room_id) > 64:
+            return
+
+        # Auto-create the room under the requested id (e.g. a stale share link)
         if not collab_service.room_exists(room_id):
-            collab_service.create_room(creator_name=name)
+            collab_service.create_room(creator_name=name, room_id=room_id)
 
         participant = collab_service.join_room(room_id, request.sid, name)
         if not participant:
@@ -609,7 +637,7 @@ if HAS_SOCKETIO:
     def on_cursor_move(data):
         """Broadcast cursor position to other users in the room."""
         room_id = data.get('room')
-        if not room_id:
+        if not room_id or not collab_service.is_member(room_id, request.sid):
             return
         emit('cursor_update', {
             'sid': request.sid,
@@ -622,7 +650,7 @@ if HAS_SOCKETIO:
     def on_tab_change(data):
         """Notify room when someone changes tabs."""
         room_id = data.get('room')
-        if not room_id:
+        if not room_id or not collab_service.is_member(room_id, request.sid):
             return
         emit('tab_changed', {
             'sid': request.sid,
@@ -633,7 +661,7 @@ if HAS_SOCKETIO:
     def on_chart_shared(data):
         """Share a chart configuration with the room."""
         room_id = data.get('room')
-        if not room_id:
+        if not room_id or not collab_service.is_member(room_id, request.sid):
             return
         emit('chart_received', {
             'sid': request.sid,
@@ -644,7 +672,7 @@ if HAS_SOCKETIO:
     def on_chat_message(data):
         """Broadcast a chat message to the room."""
         room_id = data.get('room')
-        if not room_id:
+        if not room_id or not collab_service.is_member(room_id, request.sid):
             return
         room = collab_service.get_room(room_id)
         participant = room.participants.get(request.sid) if room else None

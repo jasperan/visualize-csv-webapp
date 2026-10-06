@@ -115,6 +115,19 @@ def _extract_json(text):
     return None
 
 
+# Plain value builtins that ordinary pandas code relies on (len, int, sum, ...).
+# Deliberately excludes type/getattr/open/__import__/eval/exec.
+_SAFE_BUILTINS = {
+    name: getattr(__builtins__, name) if not isinstance(__builtins__, dict) else __builtins__[name]
+    for name in (
+        'abs', 'all', 'any', 'bool', 'dict', 'enumerate', 'filter', 'float',
+        'int', 'isinstance', 'len', 'list', 'map', 'max', 'min', 'range',
+        'reversed', 'round', 'set', 'sorted', 'str', 'sum', 'tuple', 'zip',
+        'None', 'True', 'False',
+    )
+}
+
+
 def _safe_exec(code, df):
     """Execute Pandas code in a restricted namespace.
 
@@ -134,7 +147,7 @@ def _safe_exec(code, df):
     ]
     forbidden_patterns = [
         r'import\s+os', r'import\s+sys', r'from\s+os', r'from\s+sys',
-        r'eval\s*\(', r'exec\s*\(', r'open\s*\(',  r'type\s*\(',
+        r'eval\s*\(', r'exec\s*\(', r'open\s*\(',  r'(?<![\w.])type\s*\(',
         r'\.to_csv', r'\.to_excel', r'\.to_parquet', r'\.to_json\s*\(',
         r'\.to_file', r'\.save\s*\(', r'\.write\s*\(',
         r'read_csv\s*\(', r'read_excel', r'read_parquet', r'read_json\s*\(',
@@ -150,7 +163,7 @@ def _safe_exec(code, df):
 
     namespace = {"df": df.copy(), "pd": pd, "np": np}
     try:
-        exec(code, {"__builtins__": {}}, namespace)
+        exec(code, {"__builtins__": _SAFE_BUILTINS}, namespace)
         return {"result": namespace.get("result")}
     except Exception:
         return {"error": traceback.format_exc().split('\n')[-2]}

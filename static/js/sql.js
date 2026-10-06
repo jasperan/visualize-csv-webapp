@@ -44,6 +44,7 @@ const SQLPanel = {
         const catCols = this.columns.filter(c => c.col_type === 'categorical');
         const firstCol = this.columns[0]?.name || '*';
 
+        const q = name => '"' + String(name).replace(/"/g, '""') + '"';
         const examples = [
             { label: 'Preview', query: 'SELECT * FROM data LIMIT 20' },
             { label: 'Row count', query: 'SELECT COUNT(*) AS total_rows FROM data' },
@@ -53,18 +54,18 @@ const SQLPanel = {
             const nc = numCols[0].name;
             examples.push({
                 label: `Stats: ${nc}`,
-                query: `SELECT\n  MIN("${nc}") AS min_val,\n  AVG("${nc}") AS avg_val,\n  MAX("${nc}") AS max_val,\n  STDDEV("${nc}") AS std_dev\nFROM data`,
+                query: `SELECT\n  MIN(${q(nc)}) AS min_val,\n  AVG(${q(nc)}) AS avg_val,\n  MAX(${q(nc)}) AS max_val,\n  STDDEV(${q(nc)}) AS std_dev\nFROM data`,
             });
         }
         if (catCols.length > 0 && numCols.length > 0) {
             examples.push({
                 label: `Group by ${catCols[0].name}`,
-                query: `SELECT "${catCols[0].name}",\n  COUNT(*) AS count,\n  AVG("${numCols[0].name}") AS avg_${numCols[0].name}\nFROM data\nGROUP BY "${catCols[0].name}"\nORDER BY count DESC`,
+                query: `SELECT ${q(catCols[0].name)},\n  COUNT(*) AS count,\n  AVG(${q(numCols[0].name)}) AS avg_val\nFROM data\nGROUP BY ${q(catCols[0].name)}\nORDER BY count DESC`,
             });
         }
 
         container.innerHTML = examples.map(ex =>
-            `<button class="sql-example text-xs px-2 py-1 rounded-lg border border-gray-300 dark:border-gray-600 hover:bg-brand-50 dark:hover:bg-brand-900/30 hover:border-brand-400 transition-colors" data-query="${ex.query.replace(/"/g, '&quot;')}">${ex.label}</button>`
+            `<button class="sql-example text-xs px-2 py-1 rounded-lg border border-gray-300 dark:border-gray-600 hover:bg-brand-50 dark:hover:bg-brand-900/30 hover:border-brand-400 transition-colors" data-query="${Util.escapeAttr(ex.query)}">${Util.escapeHtml(ex.label)}</button>`
         ).join('');
 
         // Re-bind example buttons
@@ -128,7 +129,7 @@ const SQLPanel = {
             status.textContent = 'Load failed';
             status.className = 'text-xs px-2 py-0.5 rounded-full bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-300';
             document.getElementById('sql-result').innerHTML =
-                `<p class="text-red-500 text-sm">Failed to initialize DuckDB: ${err.message}</p>
+                `<p class="text-red-500 text-sm">Failed to initialize DuckDB: ${Util.escapeHtml(err.message)}</p>
                  <p class="text-xs text-gray-500 mt-1">This feature requires a modern browser with WebAssembly support.</p>`;
             return false;
         }

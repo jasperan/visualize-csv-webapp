@@ -60,7 +60,7 @@ const Dashboards = {
                 btn.addEventListener('click', () => this.deleteDashboard(btn.dataset.id));
             });
         } catch (err) {
-            listEl.innerHTML = `<p class="text-xs text-red-500">${err.message}</p>`;
+            listEl.innerHTML = `<p class="text-xs text-red-500">${Util.escapeHtml(err.message)}</p>`;
         }
     },
 
@@ -113,7 +113,7 @@ const Dashboards = {
                     <span class="text-xs font-medium truncate">${Util.escapeHtml(w.title || this.autoTitle(w))}</span>
                     <button class="dash-remove-widget text-xs text-red-500 hover:underline" data-idx="${i}">Remove</button>
                 </div>
-                <div class="p-2 min-h-[300px]" id="dash-widget-${w.id}"></div>
+                <div class="p-2 min-h-[300px]" id="dash-widget-${Util.escapeAttr(w.id)}"></div>
             </div>
         `).join('');
 
@@ -150,7 +150,7 @@ const Dashboards = {
             const title = widget.title || this.autoTitle(widget);
             Builder.renderChart(container, widget.chartType, data, title, widget.x, widget.y, widget.color);
         } catch (err) {
-            container.innerHTML = `<p class="text-red-500 text-sm p-4">${err.message}</p>`;
+            container.innerHTML = `<p class="text-red-500 text-sm p-4">${Util.escapeHtml(err.message)}</p>`;
         }
     },
 

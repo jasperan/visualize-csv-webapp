@@ -144,7 +144,7 @@ const Charts = {
                 }], this.layout({ title: { text: spec.title || '' } }), this.config());
             }
         } catch (e) {
-            div.innerHTML = `<p class="text-red-500 text-sm">Could not render chart: ${e.message}</p>`;
+            div.innerHTML = `<p class="text-red-500 text-sm">Could not render chart: ${Util.escapeHtml(e.message)}</p>`;
         }
     },
 

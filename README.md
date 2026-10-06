@@ -75,6 +75,8 @@ python app.py
 
 Open [http://localhost:5000](http://localhost:5000) and drop a CSV file.
 
+The server binds to `127.0.0.1:5000` with debug off. Override with `HOST`/`PORT`; set `FLASK_DEBUG=1` only on trusted local machines (the Werkzeug debugger allows remote code execution).
+
 ### AI Chat (optional)
 
 To enable the "Chat with your CSV" feature, install and run [Ollama](https://ollama.com/):

@@ -689,7 +689,11 @@ if HAS_SOCKETIO:
 # ---------------------------------------------------------------------------
 
 if __name__ == '__main__':
+    # The Werkzeug debugger allows arbitrary code execution: opt in explicitly.
+    debug = os.environ.get('FLASK_DEBUG', '').lower() in ('1', 'true', 'yes')
+    host = os.environ.get('HOST', '127.0.0.1')
+    port = int(os.environ.get('PORT', '5000'))
     if socketio:
-        socketio.run(app, debug=True, port=5000)
+        socketio.run(app, host=host, port=port, debug=debug, allow_unsafe_werkzeug=True)
     else:
-        app.run(debug=True, port=5000)
+        app.run(host=host, port=port, debug=debug)

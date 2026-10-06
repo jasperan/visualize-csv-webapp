@@ -466,7 +466,7 @@ def api_dashboards_save():
     if not isinstance(dash_id, str):
         return jsonify(error='Invalid dashboard ID'), 400
     # Store the sanitized ID so the returned/saved id resolves via GET/DELETE.
-    dash_id = secure_filename(dash_id)
+    dash_id = secure_filename(dash_id) or uuid.uuid4().hex[:12]
     now = datetime.now(timezone.utc).isoformat()
 
     dashboard = {

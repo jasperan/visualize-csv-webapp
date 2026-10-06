@@ -86,3 +86,13 @@ def test_safe_exec_allows_astype():
     out = llm_service._safe_exec("result = df['x'].astype(int).sum()", df)
     assert out['result'] == 3
     assert 'error' in llm_service._safe_exec("result = type(df)", df)
+
+
+def test_dashboard_id_emptied_by_sanitizing_gets_fresh_id(client):
+    for bad in ('../..', '数据'):
+        resp = client.post('/api/dashboards', json={'name': 'd', 'id': bad})
+        assert resp.status_code == 200
+        dash_id = resp.get_json()['id']
+        assert dash_id
+        assert client.get(f'/api/dashboards/{dash_id}').status_code == 200
+        client.delete(f'/api/dashboards/{dash_id}')

@@ -56,11 +56,11 @@
         columns.forEach(col => {
             const label = document.createElement('label');
             label.className = 'flex items-center gap-2 py-0.5 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800 px-1 rounded';
-            const typeColors = { numeric: 'bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300', categorical: 'bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300', temporal: 'bg-amber-100 text-amber-700 dark:bg-amber-900 dark:text-amber-300', text: 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400' };
+            const typeLabels = { numeric: 'N', categorical: 'C', temporal: 'T', text: 'X' };
             label.innerHTML = `
                 <input type="checkbox" class="col-toggle rounded" data-col="${Util.escapeAttr(col.name)}" ${visibleColumns.has(col.name) ? 'checked' : ''}>
                 <span class="truncate flex-1" title="${Util.escapeAttr(col.name)}">${escapeHtml(col.name)}</span>
-                <span class="text-[10px] px-1 rounded ${typeColors[col.col_type] || typeColors.text}">${col.col_type[0].toUpperCase()}</span>
+                <span class="col-type" title="${Util.escapeAttr(col.col_type)}">${typeLabels[col.col_type] || 'X'}</span>
             `;
             label.querySelector('input').addEventListener('change', e => {
                 if (e.target.checked) visibleColumns.add(col.name);
@@ -153,21 +153,21 @@
             'copy': '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/>',
         };
 
-        const severityColors = {
-            warning: 'border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950',
-            success: 'border-green-300 dark:border-green-700 bg-green-50 dark:bg-green-950',
-            info: 'border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900',
+        const severityBorders = {
+            warning: 'border-amber-300 dark:border-amber-700',
+            success: 'border-gray-200 dark:border-gray-700',
+            info: 'border-gray-200 dark:border-gray-700',
         };
 
         container.innerHTML = '';
 
         insights.forEach(insight => {
             const card = document.createElement('div');
-            card.className = `insight-card rounded-xl border p-4 ${severityColors[insight.severity] || severityColors.info}`;
+            card.className = `insight-card rounded-lg border ${severityBorders[insight.severity] || severityBorders.info}`;
             card.dataset.severity = insight.severity;
             card.innerHTML = `
                 <div class="flex items-start gap-3">
-                    <svg class="w-5 h-5 shrink-0 mt-0.5 ${insight.severity === 'warning' ? 'text-amber-500' : insight.severity === 'success' ? 'text-green-500' : 'text-gray-400'}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <svg class="w-5 h-5 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
                         ${iconMap[insight.icon] || iconMap['table']}
                     </svg>
                     <div>
@@ -237,19 +237,20 @@
 
             const cols = Object.entries(data.pii);
             const card = document.createElement('div');
-            card.className = 'insight-card rounded-xl border p-4 border-red-300 dark:border-red-700 bg-red-50 dark:bg-red-950 col-span-full';
+            card.className = 'insight-card rounded-lg border col-span-full';
+            card.dataset.severity = 'error';
             let details = cols.map(([col, types]) =>
                 `<strong>${escapeHtml(col)}</strong>: ${types.map(t => t.type + ' (' + t.match_pct + '%)').join(', ')}`
             ).join('<br>');
             card.innerHTML = `
                 <div class="flex items-start gap-3">
-                    <svg class="w-5 h-5 shrink-0 mt-0.5 text-red-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <svg class="w-5 h-5 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
                         <path d="M12 15v2m0 0v2m0-2h2m-2 0H10m12-4a10 10 0 11-20 0 10 10 0 0120 0z"/>
                     </svg>
                     <div class="flex-1">
-                        <p class="font-semibold text-sm text-red-700 dark:text-red-300">Potential PII Detected</p>
-                        <p class="text-xs text-red-600 dark:text-red-400 mt-1">${details}</p>
-                        <button class="mt-2 text-xs bg-red-600 text-white px-3 py-1 rounded hover:bg-red-700 pii-redact-btn">View Redacted Data</button>
+                        <p class="font-semibold text-sm">Potential PII detected</p>
+                        <p class="text-xs mt-1">${details}</p>
+                        <button class="mt-2 text-xs danger-action px-3 py-1 rounded pii-redact-btn">View redacted data</button>
                     </div>
                 </div>
             `;

@@ -55,14 +55,14 @@ const Chat = {
             const data = await resp.json();
             if (data.available) {
                 badge.textContent = 'online';
-                badge.className = 'text-xs px-2 py-0.5 rounded-full bg-green-100 dark:bg-green-900 text-green-700 dark:text-green-300';
+                badge.className = 'chip chip-ok';
             } else {
                 badge.textContent = 'offline';
-                badge.className = 'text-xs px-2 py-0.5 rounded-full bg-red-100 dark:bg-red-900 text-red-700 dark:text-red-300';
+                badge.className = 'chip chip-bad';
             }
         } catch {
             badge.textContent = 'offline';
-            badge.className = 'text-xs px-2 py-0.5 rounded-full bg-red-100 dark:bg-red-900 text-red-700 dark:text-red-300';
+            badge.className = 'chip chip-bad';
         }
     },
 

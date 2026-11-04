@@ -108,10 +108,10 @@ const Dashboards = {
         }
 
         grid.innerHTML = this.widgets.map((w, i) => `
-            <div class="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 overflow-hidden">
+            <div class="bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-800 overflow-hidden">
                 <div class="flex items-center justify-between px-3 py-2 border-b border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-gray-800/50">
                     <span class="text-xs font-medium truncate">${Util.escapeHtml(w.title || this.autoTitle(w))}</span>
-                    <button class="dash-remove-widget text-xs text-red-500 hover:underline" data-idx="${i}">Remove</button>
+                    <button class="dash-remove-widget text-xs link-danger hover:underline" data-idx="${i}">Remove</button>
                 </div>
                 <div class="p-2 min-h-[300px]" id="dash-widget-${Util.escapeAttr(w.id)}"></div>
             </div>

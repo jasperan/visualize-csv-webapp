@@ -3,67 +3,67 @@
 
 {% block body %}
 <main id="main-content" class="csv-landing" tabindex="-1">
-    <div class="landing-overline"><span>THE DATA EXPLORATION WORKSPACE</span><span>SMALL FILES. BIG DISCOVERIES.</span></div>
+    <div class="landing-overline"><span>The data exploration workspace</span><span>Local · no setup · 100 MB</span></div>
     <section class="discovery-hero" aria-labelledby="discovery-title">
         <div class="discovery-copy">
-            <span class="discovery-label"><span></span> Start with a question</span>
-            <h1 id="discovery-title">There’s a story<br>in your <em>data.</em></h1>
+            <span class="discovery-label"><span></span>Start with a question</span>
+            <h1 id="discovery-title">Read your spreadsheet<br>like a <em>story.</em></h1>
             <p>Find the patterns behind the rows. Turn a spreadsheet into a fresh perspective, with charts, insights, and a little help from AI.</p>
 
             <div id="drop-zone" class="drop-zone upload-surface">
                 <input type="file" id="file-input" accept=".csv,.tsv" class="hidden" aria-label="Upload a CSV or TSV file">
                 <div id="upload-idle">
-                    <div class="upload-topline"><span class="file-emblem" aria-hidden="true">↥</span><span class="file-types">.CSV / .TSV</span></div>
+                    <div class="upload-topline"><span class="file-emblem" aria-hidden="true"><svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 15v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3"/></svg></span><span class="file-types">.csv / .tsv</span></div>
                     <h2>Bring your data.</h2>
                     <p>Drop a file here, or choose one to explore.</p>
-                    <button id="browse-btn" class="primary-action" type="button">Choose a file <span aria-hidden="true">↗</span></button>
+                    <button id="browse-btn" class="primary-action" type="button">Choose a file <svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg></button>
                     <span class="upload-limit">Up to 100 MB · No setup needed</span>
                 </div>
                 <div id="upload-progress" class="hidden" role="status" aria-live="polite">
-                    <span class="file-emblem" aria-hidden="true">↥</span>
+                    <span class="file-emblem" aria-hidden="true"><svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 15v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3"/></svg></span>
                     <h2>Opening a new perspective…</h2>
                     <p id="upload-filename"></p>
                     <div class="upload-progress-track"><div id="progress-bar" role="progressbar" aria-label="Upload progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div></div>
                 </div>
                 <div id="upload-error" class="hidden" role="alert">
-                    <span class="file-emblem" aria-hidden="true">!</span>
+                    <span class="file-emblem" aria-hidden="true"><svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg></span>
                     <h2>Let’s try that again.</h2>
                     <p id="error-message"></p>
-                    <button id="retry-btn" class="primary-action" type="button">Choose another file <span aria-hidden="true">↗</span></button>
+                    <button id="retry-btn" class="primary-action" type="button">Choose another file <svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg></button>
                 </div>
             </div>
-            <div class="sample-action"><span>Just looking around?</span><button id="sample-btn" type="button">Try a sample dataset <span aria-hidden="true">↗</span></button></div>
+            <div class="sample-action"><span>Just looking around?</span><button id="sample-btn" type="button">Try a sample dataset <svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg></button></div>
         </div>
 
         <figure class="data-composition" aria-labelledby="sample-caption">
             <div class="sample-sheet">
-                <div class="sample-sheet-header"><span class="sheet-icon" aria-hidden="true">▦</span><span>studio-revenue.csv</span><span>12 ROWS</span></div>
+                <div class="sample-sheet-header"><span class="sheet-icon" aria-hidden="true"><svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18"/><path d="M9 10v10"/></svg></span><span>studio-revenue.csv</span><span>12 rows</span></div>
                 <div class="sample-table-wrap"><table class="sample-table"><thead><tr><th>month</th><th>revenue</th><th>projects</th></tr></thead><tbody>
                     <tr><td>January</td><td>8,400</td><td>4</td></tr><tr><td>February</td><td>10,200</td><td>5</td></tr><tr><td>March</td><td>9,600</td><td>4</td></tr><tr><td>April</td><td>13,800</td><td>7</td></tr><tr><td>May</td><td>12,400</td><td>6</td></tr>
                 </tbody></table></div>
             </div>
             <div class="sample-chart">
-                <div class="chart-overline"><span>A YEAR IN PERSPECTIVE</span><span aria-hidden="true">↗</span></div>
+                <div class="chart-overline"><span>A year in perspective</span><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg></div>
                 <h2>Room to grow.</h2>
                 <p>Monthly studio revenue</p>
                 <svg viewBox="0 0 400 205" role="img" aria-label="Sample monthly revenue rises from 8,400 in January to 24,800 in December.">
                     <g stroke="currentColor" opacity=".12"><path d="M15 35H385M15 80H385M15 125H385M15 170H385"/></g>
                     <g fill="currentColor" opacity=".66"><rect x="24" y="119" width="20" height="51" rx="2"/><rect x="54" y="108" width="20" height="62" rx="2"/><rect x="84" y="112" width="20" height="58" rx="2"/><rect x="114" y="87" width="20" height="83" rx="2"/><rect x="144" y="95" width="20" height="75" rx="2"/><rect x="174" y="75" width="20" height="95" rx="2"/><rect x="204" y="69" width="20" height="101" rx="2"/><rect x="234" y="79" width="20" height="91" rx="2"/><rect x="264" y="54" width="20" height="116" rx="2"/><rect x="294" y="63" width="20" height="107" rx="2"/><rect x="324" y="38" width="20" height="132" rx="2"/></g>
                     <rect x="354" y="21" width="20" height="149" rx="2" fill="currentColor"/>
-                    <g fill="currentColor" font-size="9" font-family="sans-serif" opacity=".7"><text x="24" y="191">JAN</text><text x="114" y="191">APR</text><text x="204" y="191">JUL</text><text x="294" y="191">OCT</text><text x="351" y="191">DEC</text></g>
+                    <g fill="currentColor" font-size="10" font-family="sans-serif" opacity=".7"><text x="24" y="191">Jan</text><text x="114" y="191">Apr</text><text x="204" y="191">Jul</text><text x="294" y="191">Oct</text><text x="351" y="191">Dec</text></g>
                 </svg>
-                <div class="sample-insight"><span aria-hidden="true">✳</span><span>Every row is a starting point.<br><strong>See where it takes you.</strong></span></div>
+                <div class="sample-insight"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg><span>Every row is a starting point.<br><strong>See where it takes you.</strong></span></div>
             </div>
             <figcaption id="sample-caption">A glimpse of what’s possible. Illustrated with the sample dataset.</figcaption>
         </figure>
     </section>
 
     <section class="discovery-features" aria-label="Ways to explore">
-        <div><span>01 / SEE</span><h2>Patterns, made visible.</h2><p>Explore automatic charts or build your own.</p></div>
-        <div><span>02 / UNDERSTAND</span><h2>Go beyond the numbers.</h2><p>Spot trends, outliers, and missing values.</p></div>
-        <div><span>03 / ASK</span><h2>Follow your curiosity.</h2><p>Ask questions in plain language with Ollama.</p></div>
+        <div><span>01 / See</span><h2>Patterns, made visible.</h2><p>Explore automatic charts or build your own.</p></div>
+        <div><span>02 / Understand</span><h2>Go beyond the numbers.</h2><p>Spot trends, outliers, and missing values.</p></div>
+        <div><span>03 / Ask</span><h2>Follow your curiosity.</h2><p>Ask questions in plain language with Ollama.</p></div>
     </section>
-    <footer class="csv-footer"><span>BUILT FOR CURIOUS MINDS.</span><span>CSV + TSV · Charts + insights · Your next discovery</span></footer>
+    <footer class="csv-footer"><span>CSV · TSV · up to 100 MB · runs locally</span><span>Charts · statistics · SQL · plain-language questions</span></footer>
 </main>
 {% endblock %}
 

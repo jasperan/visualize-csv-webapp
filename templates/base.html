@@ -22,17 +22,13 @@
         }
     </script>
     <style>
-        .insight-card { transition: transform 0.15s ease; }
-        .insight-card:hover { transform: translateY(-2px); }
-        .chat-msg { animation: fadeIn 0.2s ease; }
+        .insight-card { transition: background-color 180ms cubic-bezier(.22,1,.36,1), border-color 180ms cubic-bezier(.22,1,.36,1); }
+        .chat-msg { animation: fadeIn 180ms cubic-bezier(.22,1,.36,1); }
         @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
-        .drop-zone.drag-over { border-color: #3b82f6; background: rgba(59,130,246,0.08); }
         ::-webkit-scrollbar { width: 6px; height: 6px; }
-        ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 3px; }
-        .dark ::-webkit-scrollbar-thumb { background: #475569; }
+        ::-webkit-scrollbar-thumb { background: var(--line); border-radius: 3px; }
         table.data-table th { position: sticky; top: 0; z-index: 1; cursor: pointer; user-select: none; }
-        table.data-table th:hover { background: #dbeafe; }
-        .dark table.data-table th:hover { background: #1e3a5f; }
+        table.data-table th:hover { background: var(--wash); }
     </style>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
     {% block head %}{% endblock %}
@@ -46,7 +42,7 @@
                 <span class="csv-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
                 <span>csv<span class="brand-serif">viz</span><span class="brand-dot">.</span></span>
             </a>
-            <span class="nav-description">A little curiosity. A clearer picture.</span>
+            <span class="nav-description">Charts · statistics · questions in plain language</span>
             <div class="csv-nav-actions">
                 {% block nav_extra %}{% endblock %}
                 <button id="theme-toggle" class="theme-toggle" title="Toggle dark mode" aria-label="Toggle dark mode" aria-pressed="false">

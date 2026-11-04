@@ -82,7 +82,7 @@ const SQLPanel = {
 
         const status = document.getElementById('sql-status');
         status.textContent = 'Loading DuckDB engine...';
-        status.className = 'text-xs px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 dark:bg-amber-900 dark:text-amber-300';
+        status.className = 'chip chip-warn';
 
         try {
             // Dynamic import DuckDB-WASM
@@ -122,12 +122,12 @@ const SQLPanel = {
 
             this.loaded = true;
             status.textContent = 'Ready';
-            status.className = 'text-xs px-2 py-0.5 rounded-full bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300';
+            status.className = 'chip chip-ok';
             return true;
         } catch (err) {
             console.error('DuckDB init error:', err);
             status.textContent = 'Load failed';
-            status.className = 'text-xs px-2 py-0.5 rounded-full bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-300';
+            status.className = 'chip chip-bad';
             document.getElementById('sql-result').innerHTML =
                 `<p class="text-red-500 text-sm">Failed to initialize DuckDB: ${Util.escapeHtml(err.message)}</p>
                  <p class="text-xs text-gray-500 mt-1">This feature requires a modern browser with WebAssembly support.</p>`;

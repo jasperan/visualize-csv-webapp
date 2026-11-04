@@ -107,7 +107,7 @@ const Charts = {
 
     render(container, chart) {
         const div = document.createElement('div');
-        div.className = 'bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-4';
+        div.className = 'bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-800 p-6';
         div.style.minHeight = '350px';
         container.appendChild(div);
 
@@ -126,7 +126,7 @@ const Charts = {
     renderDynamic(container, spec, df_data) {
         // Render a chart from an LLM-generated spec
         const div = document.createElement('div');
-        div.className = 'bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-4 mt-3';
+        div.className = 'bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-800 p-6 mt-3';
         div.style.minHeight = '300px';
         container.appendChild(div);
 

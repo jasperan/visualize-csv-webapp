@@ -88,6 +88,41 @@ def test_safe_exec_allows_astype():
     assert 'error' in llm_service._safe_exec("result = type(df)", df)
 
 
+def test_safe_exec_runs_in_isolated_process_and_returns_tables():
+    df = pd.DataFrame({'city': ['a', 'b', 'a'], 'revenue': [10, 20, 5]})
+    out = llm_service._safe_exec("result = df.groupby('city')['revenue'].sum().reset_index()", df)
+    assert out['result'].columns.tolist() == ['city', 'revenue']
+    assert out['result']['revenue'].tolist() == [15, 20]
+    out = llm_service._safe_exec("result = df['revenue'] * 2", df)
+    assert out['result'].tolist() == [20, 40, 10]
+    assert llm_service._safe_exec("x = 1", df) == {'result': None}
+
+
+def test_safe_exec_cannot_run_os_commands_or_touch_files(tmp_path, monkeypatch):
+    monkeypatch.setenv('CSVVIZ_TEST_SECRET', 'hunter2')
+    df = pd.DataFrame({'x': [1]})
+    marker = tmp_path / 'pwned.txt'
+    payloads = [
+        f'result = pd.compat.os.system("id > {marker}")',
+        f'result = pd.io.common.os.system("id > {marker}")',
+        f'result = df.query(\'@pd.io.common.os.system("id > {marker}") == 0\')',
+        f'result = df.to_pickle("{marker}")',
+        'result = pd.read_table("/etc/passwd")',
+    ]
+    for code in payloads:
+        out = llm_service._safe_exec(code, df)
+        assert 'error' in out, code
+    assert not marker.exists()
+    out = llm_service._safe_exec('result = dict(pd.io.common.os.environ)', df)
+    assert 'CSVVIZ_TEST_SECRET' not in str(out)
+
+
+def test_safe_exec_times_out(monkeypatch):
+    monkeypatch.setattr(llm_service, '_EXEC_TIMEOUT_SECONDS', 2)
+    out = llm_service._safe_exec('while True:\n    pass', pd.DataFrame({'x': [1]}))
+    assert out == {'error': 'Code execution timed out'}
+
+
 def test_dashboard_id_emptied_by_sanitizing_gets_fresh_id(client):
     for bad in ('../..', '数据'):
         resp = client.post('/api/dashboards', json={'name': 'd', 'id': bad})

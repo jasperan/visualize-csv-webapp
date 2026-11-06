@@ -93,6 +93,8 @@ export OLLAMA_BASE_URL=http://localhost:11434
 export OLLAMA_MODEL=qwen3.5:latest
 ```
 
+Pandas code written by the model runs in a separate, locked-down Python process (`services/code_runner.py`: scrubbed environment, temp working directory, 10 s timeout, memory/CPU limits, and an audit hook that refuses subprocesses, network, file writes and reads outside the Python installation). This is defence in depth, not a security boundary for untrusted networks: keep the app on loopback or behind authentication.
+
 ## API Endpoints
 
 | Endpoint | Method | Description |

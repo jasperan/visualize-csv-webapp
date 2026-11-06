@@ -1,8 +1,13 @@
 import json
+import pickle
 import re
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
 import requests
 import pandas as pd
-import traceback
 
 
 def chat_with_data(question, df, ollama_url, model, column_info=None):
@@ -128,16 +133,26 @@ _SAFE_BUILTINS = {
 }
 
 
+_CODE_RUNNER = Path(__file__).with_name('code_runner.py')
+_EXEC_TIMEOUT_SECONDS = 10
+_MAX_RUNNER_OUTPUT = 1024 * 1024
+# Scrubbed environment for the runner: no inherited secrets (ORACLE_*, SECRET_KEY, ...).
+_RUNNER_ENV = {
+    'OPENBLAS_NUM_THREADS': '1',
+    'OMP_NUM_THREADS': '1',
+    'MKL_NUM_THREADS': '1',
+}
+
+
 def _safe_exec(code, df):
-    """Execute Pandas code in a restricted namespace.
+    """Execute model-written pandas code in an isolated interpreter.
 
-    WARNING: This sandbox is NOT secure for multi-user or public deployments.
-    It uses a blocklist approach which can be bypassed by a determined attacker
-    or a sufficiently creative LLM. Only use in local/single-user contexts.
-    For production use, run code in a subprocess with seccomp/namespace isolation.
+    The text blocklist below is only a first filter. The security boundary is
+    ``services/code_runner.py``: a separate ``python -I`` process with a scrubbed
+    environment, a throw-away working directory, resource limits, a wall-clock
+    timeout and an audit hook that refuses process creation, network access and
+    file writes. The code never runs inside the Flask worker.
     """
-    import numpy as np
-
     # Block dangerous patterns — strings and regex for whitespace-insensitive matching
     forbidden_strings = [
         'subprocess', 'shutil', 'pathlib', 'importlib',
@@ -152,6 +167,7 @@ def _safe_exec(code, df):
         r'\.to_file', r'\.save\s*\(', r'\.write\s*\(',
         r'read_csv\s*\(', r'read_excel', r'read_parquet', r'read_json\s*\(',
         r'read_sql', r'read_html', r'read_fwf',
+        r'__\w*__',
     ]
 
     for f in forbidden_strings:
@@ -161,12 +177,46 @@ def _safe_exec(code, df):
         if re.search(pattern, code):
             return {"error": f"Blocked: code matches forbidden pattern"}
 
-    namespace = {"df": df.copy(), "pd": pd, "np": np}
+    request = pickle.dumps({
+        "code": code,
+        "df": df,
+        "builtins": sorted(_SAFE_BUILTINS),
+    })
+    with tempfile.TemporaryDirectory(prefix="csvviz-code-") as workdir:
+        try:
+            proc = subprocess.run(
+                [sys.executable, "-I", "-B", str(_CODE_RUNNER)],
+                input=request,
+                capture_output=True,
+                timeout=_EXEC_TIMEOUT_SECONDS,
+                cwd=workdir,
+                env=_RUNNER_ENV,
+                check=False,
+            )
+        except subprocess.TimeoutExpired:
+            return {"error": "Code execution timed out"}
+    if proc.returncode != 0 or len(proc.stdout) > _MAX_RUNNER_OUTPUT:
+        return {"error": "Code execution failed"}
     try:
-        exec(code, {"__builtins__": _SAFE_BUILTINS}, namespace)
-        return {"result": namespace.get("result")}
-    except Exception:
-        return {"error": traceback.format_exc().split('\n')[-2]}
+        envelope = json.loads(proc.stdout)
+    except ValueError:
+        return {"error": "Code execution failed"}
+    return _decode_runner_result(envelope)
+
+
+def _decode_runner_result(envelope):
+    kind = envelope.get("kind") if isinstance(envelope, dict) else None
+    if kind == "none":
+        return {"result": None}
+    if kind in ("scalar", "text"):
+        return {"result": envelope.get("value")}
+    if kind == "frame":
+        return {"result": pd.DataFrame(envelope["rows"], columns=envelope["columns"])}
+    if kind == "series":
+        return {"result": pd.Series(envelope["values"], name=envelope.get("name"))}
+    if kind == "error":
+        return {"error": str(envelope.get("message", "Code execution failed"))}
+    return {"error": "Code execution failed"}
 
 
 def generate_narrative(df, insights, ollama_url, model):

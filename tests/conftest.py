@@ -11,9 +11,12 @@ from app import app as flask_app
 
 @pytest.fixture
 def app(tmp_path):
+    dashboards = tmp_path.parent / (tmp_path.name + '_dashboards')
+    dashboards.mkdir()
     flask_app.config.update({
         'TESTING': True,
         'UPLOAD_FOLDER': str(tmp_path),
+        'DASHBOARD_FOLDER': str(dashboards),
         'SECRET_KEY': 'test-secret',
     })
     yield flask_app

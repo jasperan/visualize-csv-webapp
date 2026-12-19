@@ -339,7 +339,7 @@ def api_csv_raw():
 
 @app.route('/api/chat', methods=['POST'])
 def api_chat():
-    data = request.get_json()
+    data = request.get_json(silent=True)
     if not data or 'question' not in data:
         return jsonify(error='Missing question'), 400
 
@@ -458,7 +458,7 @@ def api_dashboards_list():
 @app.route('/api/dashboards', methods=['POST'])
 def api_dashboards_save():
     """Save a new or updated dashboard."""
-    spec = request.get_json()
+    spec = request.get_json(silent=True)
     if not isinstance(spec, dict) or not spec.get('name'):
         return jsonify(error='Dashboard name required'), 400
 
@@ -564,7 +564,7 @@ def api_plugins_toggle(name):
 @app.route('/api/collab/create', methods=['POST'])
 def api_collab_create():
     """Create a new collaboration room."""
-    data = request.get_json() or {}
+    data = request.get_json(silent=True) or {}
     name = data.get('name', 'Anonymous')
     room_id = collab_service.create_room(creator_name=name)
     return jsonify(room_id=room_id, websocket=HAS_SOCKETIO)
